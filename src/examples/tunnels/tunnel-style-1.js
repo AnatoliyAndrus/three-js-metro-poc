@@ -14,7 +14,6 @@ import {
   Shape,
   ExtrudeGeometry,
 } from "three";
-import { TunnelManager } from "../../rendering/tunnels/TunnelManager";
 import { TunnelStyle } from "../../rendering/tunnels/TunnelStyle";
 import { ShellFeature } from "../../rendering/tunnels/features/shells/ShellFeature";
 import { FloorFeature } from "../../rendering/tunnels/features/FloorFeature";
@@ -288,10 +287,6 @@ function createLampCasing() {
 
   casing.position.set(0.07, 0, 0);
   return casing;
-}
-
-export function createTunnelManager() {
-  return new TunnelManager(createTunnelStyle());
 }
 
 function createRoundProfile(radius, numberOfPoints) {

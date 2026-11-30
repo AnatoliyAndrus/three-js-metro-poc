@@ -45,7 +45,11 @@ export class SymmetricShellFeature extends ShellFeature {
   }
 
   createCutter(curve, lodLevel, options) {
+    if (!this.hasVariant(lodLevel)) return null;
+
     const cutterGeometry = this.createGeometry(curve, lodLevel, { ...options, sealedStart: true, sealedEnd: true, tube: true, scale: 0.9999 });
+    if (!cutterGeometry) return null;
+
     return new Brush(cutterGeometry, new MeshBasicMaterial({ side: DoubleSide }));
   }
 

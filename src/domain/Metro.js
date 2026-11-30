@@ -64,7 +64,7 @@ export class Metro {
       const points = tunnel.points.map((point) =>
         new Vector3().fromArray(point),
       );
-      return new Tunnel(from, to, points, tunnel.id);
+      return new Tunnel(from, to, points, tunnel.id, tunnel.style ?? "");
     });
 
     return new Metro(nodes, ports, tunnels);

@@ -3,13 +3,11 @@ import {
   BoxGeometry,
   Color,
   CylinderGeometry,
-  ExtrudeGeometry,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
   PointLight,
   RepeatWrapping,
-  Shape,
   TextureLoader,
   Vector2,
   Vector3,
@@ -18,15 +16,13 @@ import { EllipticLinedShellFeature } from "../../rendering/tunnels/features/shel
 import { TunnelStyle } from "../../rendering/tunnels/TunnelStyle";
 import { LightsFeature } from "../../rendering/tunnels/features/LightsFeature";
 import { LightPool } from "../../rendering/LightPool";
-import { TunnelManager } from "../../rendering/tunnels/TunnelManager";
 import { FloorFeature } from "../../rendering/tunnels/features/FloorFeature";
-import { SleepersFeature } from "../../rendering/tunnels/features/SleepersFeature";
-import { RailsFeature } from "../../rendering/tunnels/features/RailsFeature";
 import { PipeFeature } from "../../rendering/tunnels/features/PipeFeature";
 import { WalkingPathFeature } from "../../rendering/tunnels/features/WalkingPathFeature";
 import { FireExitFeature } from "../../rendering/tunnels/features/FireExitFeature";
 import { createFireExit } from "./fire-exit-room";
 import { VerticalVentilationFeature } from "../../rendering/tunnels/features/VerticalVentilationFeature";
+import { createRailsAndSleepers, createRoundProfile, getEllipseX, TRACK_FLOOR_OFFSET } from "./style-utils";
 
 export function createTunnelStyle() {
   const loader = new TextureLoader();
@@ -41,15 +37,14 @@ export function createTunnelStyle() {
   concreteTexture.repeat.set(0.5, 0.5);
 
   //specs
-  const floorOffset = -1.5;
+  const floorOffset = TRACK_FLOOR_OFFSET;
   const xRadius = 2;
   const yRadius = 2;
 
   const detailedResolution = 1;
   const mediumResolution = 0.5;
 
-  const ellipseEquation = (y) => (Math.abs(y) < yRadius ? Math.sqrt(1 - y ** 2 / yRadius ** 2) * xRadius : 0);
-  const floorProfileX = ellipseEquation(floorOffset);
+  const floorProfileX = getEllipseX(xRadius, yRadius, floorOffset);
 
   const linedShellFeature = new EllipticLinedShellFeature({
     xRadius,
@@ -117,40 +112,7 @@ export function createTunnelStyle() {
     },
   });
 
-  const railsMaterial = new MeshStandardMaterial({
-    color: 0x615e5a,
-    metalness: 0.7,
-    roughness: 0.5,
-  });
-  const rails = new RailsFeature({
-    offset: new Vector2(0, floorOffset),
-    distanceBetween: 0.5,
-    variants: {
-      detailed: {
-        profile: [new Vector2(0.04, 0), new Vector2(0.04, 0.02), new Vector2(0.025, 0.035), new Vector2(0.02, 0.055), new Vector2(0.025, 0.075), new Vector2(0.04, 0.09), new Vector2(0.04, 0.11)],
-        resolution: detailedResolution,
-        material: railsMaterial,
-      },
-      medium: {
-        profile: [new Vector2(0.04, 0), new Vector2(0.04, 0.03), new Vector2(0.02, 0.06), new Vector2(0.04, 0.09)],
-        resolution: mediumResolution,
-        material: railsMaterial,
-      },
-    },
-  });
-
-  const sleepers = new SleepersFeature({
-    profilePoint: new Vector2(0, 0.025 + floorOffset),
-    variants: {
-      detailed: {
-        resolution: 4,
-        geometry: createSleeperGeometry(),
-        material: new MeshStandardMaterial({
-          color: 0x909396,
-        }),
-      },
-    },
-  });
+  const { rails, sleepers } = createRailsAndSleepers(floorOffset, detailedResolution, mediumResolution);
 
   const lightInstance = new PointLight(0xffd6a0, 3, 10, 1);
   const lights = new LightsFeature({
@@ -170,7 +132,7 @@ export function createTunnelStyle() {
   const walkingPath = new WalkingPathFeature({
     profile: [
       new Vector2(xRadius, floorOffset),
-      new Vector2(ellipseEquation(0.5 + floorOffset), 0.5 + floorOffset),
+      new Vector2(getEllipseX(xRadius, yRadius, 0.5 + floorOffset), 0.5 + floorOffset),
       new Vector2(xRadius / 3, 0.5 + floorOffset),
       new Vector2(xRadius / 3, 0.4 + floorOffset),
       new Vector2(xRadius / 3 + 0.1, 0.3 + floorOffset),
@@ -196,7 +158,7 @@ export function createTunnelStyle() {
   const pipe1 = new PipeFeature({
     profile: createRoundProfile(0.15, 16),
     isLeft: false,
-    offset: new Vector2(-ellipseEquation(pipeOffsetY) + 0.3, pipeOffsetY),
+    offset: new Vector2(-getEllipseX(xRadius, yRadius, pipeOffsetY) + 0.3, pipeOffsetY),
     variants: {
       detailed: {
         resolution: detailedResolution,
@@ -222,8 +184,8 @@ export function createTunnelStyle() {
       },
     },
     entranceDepth: 3,
-    entranceOffset: new Vector2(ellipseEquation(fireExitYOffset) - 0.4, fireExitYOffset),
-    roomOffset: new Vector2(ellipseEquation(fireExitYOffset) + 5.3, fireExitYOffset - 0.15),
+    entranceOffset: new Vector2(getEllipseX(xRadius, yRadius, fireExitYOffset) - 0.4, fireExitYOffset),
+    roomOffset: new Vector2(getEllipseX(xRadius, yRadius, fireExitYOffset) + 5.3, fireExitYOffset - 0.15),
     range: { startU: 0.1, endU: 0.9 },
   });
 
@@ -260,38 +222,3 @@ export function createTunnelStyle() {
   });
 }
 
-export function createTunnelManager() {
-  return new TunnelManager(createTunnelStyle());
-}
-
-function createSleeperGeometry() {
-  const shape = new Shape([
-    new Vector2(-0.35, -0.05),
-    new Vector2(-0.35, 0.02),
-    new Vector2(-0.3, 0.05),
-    new Vector2(-0.15, 0.02),
-    new Vector2(0.15, 0.02),
-    new Vector2(0.3, 0.05),
-    new Vector2(0.35, 0.02),
-    new Vector2(0.35, -0.05),
-  ]);
-  shape.closePath();
-
-  const geometry = new ExtrudeGeometry(shape, {
-    depth: 0.1,
-    bevelEnabled: false,
-  });
-
-  return geometry;
-}
-
-function createRoundProfile(radius, numberOfPoints, startAngle = 0, endAngle = Math.PI * 2) {
-  if (numberOfPoints === 1) return [new Vector2(Math.cos(startAngle) * radius, Math.sin(startAngle) * radius)];
-  const points = [];
-
-  for (let i = 0; i < numberOfPoints; i++) {
-    const angle = (i * (endAngle - startAngle)) / (numberOfPoints - 1) + startAngle;
-    points.push(new Vector2(Math.cos(angle) * radius, Math.sin(angle) * radius));
-  }
-  return points;
-}

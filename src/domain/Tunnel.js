@@ -13,14 +13,17 @@ export class Tunnel {
   to;
   /**@type {Vector3[]} */
   points;
+  /**@type {string} */
+  style;
 
   /**
    * @param {Port} from
    * @param {Port} to
    * @param {Vector3[]} points
    * @param {String|null} id
+   * @param {string} style
    */
-  constructor(from, to, points = [], id) {
+  constructor(from, to, points = [], id, style = "") {
     if (from.type != "from")
       throw new Error("'From' port must have type 'from'");
     if (to.type != "to") throw new Error("'To' port must have type 'to'");
@@ -28,6 +31,7 @@ export class Tunnel {
     this.from = from;
     this.to = to;
     this.points = points;
+    this.style = style || "";
   }
 
   toJSON() {
@@ -36,6 +40,7 @@ export class Tunnel {
       fromId: this.from.id,
       toId: this.to.id,
       points: this.points.map((point) => point.toArray()),
+      style: this.style,
     };
   }
 }

@@ -67,6 +67,6 @@
         [70, 0, 7]
       ]
     },
-    { "id": "bf57620c-ceb7-4666-9626-496958812ede", "fromId": "077d7783-0c2e-49e8-bd36-8b6b34bacfe4", "toId": "4eb5a7aa-7080-4735-b354-d96c0b5c1bf6", "points": [] }
+    { "id": "bf57620c-ceb7-4666-9626-496958812ede", "fromId": "077d7783-0c2e-49e8-bd36-8b6b34bacfe4", "toId": "4eb5a7aa-7080-4735-b354-d96c0b5c1bf6", "points": [], "style": "bright-style" }
   ]
 }

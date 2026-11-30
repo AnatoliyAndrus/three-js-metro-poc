@@ -3,7 +3,8 @@ import { Scene, WebGLRenderer, PerspectiveCamera, HemisphereLight, Clock } from 
 import { PointerLockControls } from "three/addons/controls/PointerLockControls.js";
 import { Metro } from "./src/domain/Metro";
 import { MetroRenderer } from "./src/rendering/MetroRenderer";
-import { createTunnelManager } from "./src/examples/tunnels/tunnel-style-2";
+import { TunnelManager } from "./src/rendering/tunnels/TunnelManager";
+import { createTestTunnelStyleRegistry } from "./src/examples/tunnels/test-style-registry";
 
 const container = document.querySelector(".sceneContainer");
 
@@ -70,5 +71,5 @@ const metro = Metro.fromJSON(metroJSON);
 
 // const metro = createMetro();
 
-const tunnelRender = new MetroRenderer(scene, createTunnelManager());
+const tunnelRender = new MetroRenderer(scene, new TunnelManager(createTestTunnelStyleRegistry()));
 tunnelRender.render(metro);

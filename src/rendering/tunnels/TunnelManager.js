@@ -8,11 +8,10 @@ import { Metro } from "../../domain/Metro";
 
 /** Coordinates path planning, feature composition, and LOD assembly. */
 export class TunnelManager {
-  constructor(style) {
-    this.style = style;
-    this.featureAssembler = new TunnelFeatureAssembler(style);
-    this.lodAssembler = new LodAssembler(style.lodLevels);
-    this.junctionFactory = new JunctionFactory(this.featureAssembler);
+  constructor(styleRegistry) {
+    this.styleRegistry = styleRegistry;
+    this.styleRuntimes = new Map();
+    this.junctionFactory = new JunctionFactory();
   }
 
   /**
@@ -23,12 +22,13 @@ export class TunnelManager {
     const tunnels = new Group();
 
     for (const tunnel of metro.tunnels) {
+      const runtime = this.#getStyleRuntime(tunnel.style);
       const curves = createTunnelCurves(tunnel, 0.3);
       const path = new CurvePath();
       curves.forEach((curve) => path.add(curve));
 
       const segments = new Group();
-      for (const segment of createCurveSegments(path, this.style.segmentLength)) {
+      for (const segment of createCurveSegments(path, runtime.style.segmentLength)) {
         const centerU = (segment.startU + segment.endU) / 2;
         const center = path.getPointAt(centerU);
         const localCurve = new OffsetCurve(path, center.clone().negate());
@@ -36,7 +36,7 @@ export class TunnelManager {
           ...segment,
         };
 
-        const lod = this.lodAssembler.create((level) => this.featureAssembler.buildSegment(localCurve, level, options));
+        const lod = runtime.lodAssembler.create((level) => runtime.featureAssembler.buildSegment(localCurve, level, options));
         lod.position.copy(center);
         segments.add(lod);
       }
@@ -48,12 +48,56 @@ export class TunnelManager {
       if (metroNode.type !== "junction") continue;
 
       const [config1, config2] = this.#createJunctionConfigs(metroNode);
-      const junctionLod = this.lodAssembler.create((level) => this.junctionFactory.create(config1, config2, level));
+      const runtime1 = this.#getJunctionBranchRuntime(config1, metro.tunnels);
+      const runtime2 = this.#getJunctionBranchRuntime(config2, metro.tunnels);
+      assertCompatibleLodLevels(runtime1.style, runtime2.style);
+
+      const junctionLod = runtime1.lodAssembler.create((level) =>
+        this.junctionFactory.create(config1, config2, level, runtime1.featureAssembler, runtime2.featureAssembler),
+      );
       junctionLod.position.copy(config1.curve.offset.clone().negate());
       tunnels.add(junctionLod);
     }
 
     return tunnels;
+  }
+
+  /**
+   * Resolves a requested tunnel style and lazily creates its reusable assemblers.
+   * Runtimes are keyed by the resolved style object so fallback names share the same cache entry.
+   * @param {string} styleName
+   * @returns {{style: import("./TunnelStyle").TunnelStyle, featureAssembler: TunnelFeatureAssembler, lodAssembler: LodAssembler}}
+   */
+  #getStyleRuntime(styleName) {
+    const style = this.styleRegistry.get(styleName);
+    if (!style) throw new Error(`No tunnel style is registered for '${styleName}' and no default is available`);
+
+    let runtime = this.styleRuntimes.get(style);
+    if (!runtime) {
+      runtime = {
+        style,
+        featureAssembler: new TunnelFeatureAssembler(style),
+        lodAssembler: new LodAssembler(style.lodLevels),
+      };
+      this.styleRuntimes.set(style, runtime);
+    }
+
+    return runtime;
+  }
+
+  /**
+   * Finds the external tunnel that determines a junction branch's style.
+   * The branch-specific port takes priority; its shared port is used when no tunnel is attached there.
+   * @param {{stylePort: import("../../domain/Port").Port, sharedPort: import("../../domain/Port").Port}} config
+   * @param {import("../../domain/Tunnel").Tunnel[]} tunnels
+   * @returns {{style: import("./TunnelStyle").TunnelStyle, featureAssembler: TunnelFeatureAssembler, lodAssembler: LodAssembler}}
+   */
+  #getJunctionBranchRuntime(config, tunnels) {
+    const tunnel =
+      tunnels.find((candidate) => candidate.from === config.stylePort || candidate.to === config.stylePort) ??
+      tunnels.find((candidate) => candidate.from === config.sharedPort || candidate.to === config.sharedPort);
+
+    return this.#getStyleRuntime(tunnel?.style ?? "");
   }
 
   #createJunctionConfigs(metroNode) {
@@ -68,12 +112,18 @@ export class TunnelManager {
       const config1 = {
         to: to[0],
         from: from[0],
+        // This is the branch-specific end; the shared port is the fallback style source.
+        stylePort: to[0],
+        sharedPort: from[0],
         curve: new OffsetCurve(createCurve(to[0].getGlobalPosition(), to[0].getGlobalDirection(), from[0].getGlobalDirection().negate(), origin, 0.3), center.clone().negate()),
         isLeft: firstLeft,
       };
       const config2 = {
         to: to[1],
         from: from[0],
+        // This is the branch-specific end; the shared port is the fallback style source.
+        stylePort: to[1],
+        sharedPort: from[0],
         curve: new OffsetCurve(createCurve(to[1].getGlobalPosition(), to[1].getGlobalDirection(), from[0].getGlobalDirection().negate(), origin, 0.3), center.clone().negate()),
         isLeft: !firstLeft,
       };
@@ -87,12 +137,18 @@ export class TunnelManager {
       const config1 = {
         to: to[0],
         from: from[0],
+        // This is the branch-specific end; the shared port is the fallback style source.
+        stylePort: from[0],
+        sharedPort: to[0],
         curve: new OffsetCurve(createCurve(origin, to[0].getGlobalDirection(), from[0].getGlobalDirection().negate(), from[0].getGlobalPosition(), 0.3), center.clone().negate()),
         isLeft: firstLeft,
       };
       const config2 = {
         to: to[0],
         from: from[1],
+        // This is the branch-specific end; the shared port is the fallback style source.
+        stylePort: from[1],
+        sharedPort: to[0],
         curve: new OffsetCurve(createCurve(origin, to[0].getGlobalDirection(), from[1].getGlobalDirection().negate(), from[1].getGlobalPosition(), 0.3), center.clone().negate()),
         isLeft: !firstLeft,
       };
@@ -100,6 +156,24 @@ export class TunnelManager {
     }
 
     throw new Error("Invalid port configuration for junction");
+  }
+}
+
+/**
+ * Ensures one LOD assembler can build both styled halves of a junction.
+ * @param {import("./TunnelStyle").TunnelStyle} style1
+ * @param {import("./TunnelStyle").TunnelStyle} style2
+ */
+function assertCompatibleLodLevels(style1, style2) {
+  const areCompatible =
+    style1.lodLevels.length === style2.lodLevels.length &&
+    style1.lodLevels.every((level, index) => {
+      const otherLevel = style2.lodLevels[index];
+      return level.id === otherLevel.id && level.distance === otherLevel.distance;
+    });
+
+  if (!areCompatible) {
+    throw new Error("Tunnel styles joined at a junction must use the same LOD levels");
   }
 }
 

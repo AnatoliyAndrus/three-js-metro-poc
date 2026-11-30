@@ -263,7 +263,10 @@ export function isPointInsideMesh(point, mesh) {
  */
 export function getFullProfile(halfProfile, scale = 1) {
   const fullProfile = halfProfile.map((point) => new Vector2(point.x * scale, point.y * scale));
-  for (let i = halfProfile.length - 1; i >= 0; i--) {
+
+  // A centerline endpoint mirrors onto itself; appending it twice creates a zero-length edge.
+  const mirrorStartIndex = halfProfile.at(-1)?.x === 0 ? halfProfile.length - 2 : halfProfile.length - 1;
+  for (let i = mirrorStartIndex; i >= 0; i--) {
     fullProfile.push(new Vector2(-halfProfile[i].x * scale, halfProfile[i].y * scale));
   }
   return fullProfile;

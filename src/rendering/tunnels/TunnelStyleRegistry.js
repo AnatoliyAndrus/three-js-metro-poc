@@ -1,0 +1,15 @@
+/** Maps tunnel style names to styles and supplies the fallback style. */
+export class TunnelStyleRegistry {
+  constructor(styles, defaultStyleName = "default") {
+    this.styles = new Map(styles);
+    this.defaultStyleName = defaultStyleName;
+
+    if (!this.styles.has(defaultStyleName)) {
+      throw new Error(`Default tunnel style '${defaultStyleName}' is not registered`);
+    }
+  }
+
+  get(styleName) {
+    return this.styles.get(styleName) ?? this.styles.get(this.defaultStyleName);
+  }
+}
