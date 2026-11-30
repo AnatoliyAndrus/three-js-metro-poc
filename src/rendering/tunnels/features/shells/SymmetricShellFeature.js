@@ -1,4 +1,4 @@
-import { Curve, DoubleSide, MeshBasicMaterial, Mesh, BufferGeometry } from "three";
+import { Curve, DoubleSide, MeshBasicMaterial, Mesh } from "three";
 import { getFullProfile, createGeometryAlongCurve } from "../../tunnel-utils";
 import { Brush, Evaluator, HOLLOW_SUBTRACTION } from "three-bvh-csg";
 import { ShellFeature } from "./ShellFeature";
@@ -60,6 +60,14 @@ export class SymmetricShellFeature extends ShellFeature {
     const variant = this.getVariant(lodLevel);
     if (!variant) return null;
 
-    return createGeometryAlongCurve(getFullProfile(variant.halfProfile, options.scale), variant.resolution, curve, options.tube, options.sealedStart, options.sealedEnd, options.startU, options.endU);
+    const profile = this.getProfile(lodLevel).map((point) => point.clone().multiplyScalar(options.scale ?? 1));
+    return createGeometryAlongCurve(profile, variant.resolution, curve, options.tube, options.sealedStart, options.sealedEnd, options.startU, options.endU);
+  }
+
+  getProfile(lodLevel) {
+    const variant = this.getVariant(lodLevel);
+    if (!variant) return null;
+
+    return getFullProfile(variant.halfProfile);
   }
 }

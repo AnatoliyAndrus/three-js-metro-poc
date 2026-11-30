@@ -1,7 +1,7 @@
 import { Curve } from "three";
 import { Segment } from "./Segment";
 import { TunnelStyle } from "./TunnelStyle";
-import { SymmetricShellFeature } from "./features/shells/SymmetricShellFeature";
+import { ShellFeature } from "./features/shells/ShellFeature";
 
 export class TunnelFeatureAssembler {
   /**
@@ -11,7 +11,7 @@ export class TunnelFeatureAssembler {
     this.style = style;
 
     this.shellFeature = this.style.segmentFeatures.find((feature) => feature.name === "shell");
-    if (!this.shellFeature || !(this.shellFeature instanceof SymmetricShellFeature)) {
+    if (!this.shellFeature || !(this.shellFeature instanceof ShellFeature)) {
       throw new Error("Tunnel style requires a shell feature");
     }
   }

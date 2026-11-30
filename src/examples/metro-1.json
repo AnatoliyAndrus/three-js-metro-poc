@@ -8,7 +8,7 @@
     {
       "id": "8f312395-cd2c-4af2-ad42-6e3d7e97a923",
       "localPosition": [0, 0, 0],
-      "localRotation": [0, 0, 0, "XYZ"],
+      "localDirection": [1, 0, 0],
       "nodeId": "96f90a7d-7a28-49b5-bbac-640f491bf74d",
       "connectedPorts": ["077d7783-0c2e-49e8-bd36-8b6b34bacfe4", "b8ae7e8b-d946-4516-8ce9-9aa55b6fd419"],
       "type": "to"
@@ -16,7 +16,7 @@
     {
       "id": "077d7783-0c2e-49e8-bd36-8b6b34bacfe4",
       "localPosition": [30, 0, 5],
-      "localRotation": [0, 0, 0, "XYZ"],
+      "localDirection": [1, 0, 0],
       "nodeId": "96f90a7d-7a28-49b5-bbac-640f491bf74d",
       "connectedPorts": ["8f312395-cd2c-4af2-ad42-6e3d7e97a923"],
       "type": "from"
@@ -24,7 +24,7 @@
     {
       "id": "b8ae7e8b-d946-4516-8ce9-9aa55b6fd419",
       "localPosition": [30, 0, 25],
-      "localRotation": [0, 0.5235987755982988, 0, "XYZ"],
+      "localDirection": [0.8660254037844387, 0, -0.49999999999999994],
       "nodeId": "96f90a7d-7a28-49b5-bbac-640f491bf74d",
       "connectedPorts": ["8f312395-cd2c-4af2-ad42-6e3d7e97a923"],
       "type": "from"
@@ -32,7 +32,7 @@
     {
       "id": "1e1fe24d-ff52-42a0-8b4c-39f179b0ea39",
       "localPosition": [-1, 0, -1],
-      "localRotation": [0, 0, 0, "XYZ"],
+      "localDirection": [1, 0, 0],
       "nodeId": "36a60827-6064-445d-92c6-79c3b84e4bf6",
       "connectedPorts": ["bb77525b-252c-482f-a79c-f7ac582a4285"],
       "type": "to"
@@ -40,7 +40,7 @@
     {
       "id": "bb77525b-252c-482f-a79c-f7ac582a4285",
       "localPosition": [1, 0, -1],
-      "localRotation": [0, 0, 0, "XYZ"],
+      "localDirection": [1, 0, 0],
       "nodeId": "36a60827-6064-445d-92c6-79c3b84e4bf6",
       "connectedPorts": ["1e1fe24d-ff52-42a0-8b4c-39f179b0ea39"],
       "type": "from"
@@ -48,7 +48,7 @@
     {
       "id": "4eb5a7aa-7080-4735-b354-d96c0b5c1bf6",
       "localPosition": [-1, 0, 0],
-      "localRotation": [0, 0, 0, "XYZ"],
+      "localDirection": [1, 0, 0],
       "nodeId": "ddd9e9f7-a856-449b-9cb7-355d7c7e6595",
       "connectedPorts": [],
       "type": "to"

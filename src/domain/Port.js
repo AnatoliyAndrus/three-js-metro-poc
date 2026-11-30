@@ -1,19 +1,19 @@
 "use strict";
-import { Euler, Vector3 } from "three";
+import { Vector3 } from "three";
 import { MetroNode } from "./MetroNode";
 import * as UUID from "uuid";
 /**
  * Port of node, to which the tunnels would be connected
  * Stores relation with its node
  *
- * Port's global x axis is considered direction of port output
+ * Port direction is stored in the node's local coordinate system.
  */
 export class Port {
   id;
   /** @type {Vector3} **/
   localPosition;
-  /** @type {Euler} **/
-  localRotation;
+  /** @type {Vector3} **/
+  localDirection;
   /** @type {MetroNode} */
   node;
   /** @type {string} type of port, 'to' or 'from' in relation to its node*/
@@ -23,7 +23,7 @@ export class Port {
 
   /**
    * @param {Vector3} position
-   * @param {Euler} rotation
+   * @param {Vector3} direction
    * @param {MetroNode|null} node
    * @param {String} type
    * @param {Port[]} connectedPorts
@@ -31,7 +31,7 @@ export class Port {
    */
   constructor(
     localPosition = new Vector3(),
-    localRotation = new Euler(0, 0, 0),
+    localDirection = new Vector3(1, 0, 0),
     node = null,
     type = "to",
     connectedPorts = [],
@@ -39,7 +39,7 @@ export class Port {
   ) {
     this.id = id ?? UUID.v4();
     this.localPosition = localPosition;
-    this.localRotation = localRotation;
+    this.localDirection = localDirection.clone().normalize();
     if (node) this.setNode(node);
     this.type = type;
 
@@ -119,19 +119,17 @@ export class Port {
 
   /**
    *
-   * @returns {Vector3} direction vector of port is considered its 'x' axis
+   * @returns {Vector3} normalized global direction of the port
    */
   getGlobalDirection() {
-    return new Vector3(1, 0, 0)
-      .applyEuler(this.localRotation)
-      .applyEuler(this.node.rotation);
+    return this.localDirection.clone().applyEuler(this.node.rotation).normalize();
   }
 
   toJSON() {
     return {
       id: this.id,
       localPosition: this.localPosition.toArray(),
-      localRotation: this.localRotation.toArray(),
+      localDirection: this.localDirection.toArray(),
       nodeId: this.node?.id,
       connectedPorts: this.connectedPorts.map((port) => port.id),
       type: this.type,

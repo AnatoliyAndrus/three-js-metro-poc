@@ -39,7 +39,9 @@ export class Metro {
       ports.push(
         new Port(
           new Vector3().fromArray(portData.localPosition),
-          new Euler().fromArray(portData.localRotation),
+          portData.localDirection
+            ? new Vector3().fromArray(portData.localDirection)
+            : directionFromLegacyRotation(portData.localRotation),
           portNode,
           portData.type,
           [],
@@ -74,7 +76,7 @@ export class Metro {
    * junction is node where there are exactly 2 'to' ports and 1 'from' port or vice versa
    * @param {Vector3} nodePosition
    * @param {number} nodeRotationY
-   * @param {{x: number, z: number, yRotation:number, type:string}[]} portsInfo
+   * @param {{x: number, z: number, direction: Vector3, type:string}[]} portsInfo
    * @returns {MetroNode}
    */
   addJunction(nodePosition, nodeRotationY, portsInfo) {
@@ -108,7 +110,7 @@ export class Metro {
       (info) =>
         new Port(
           new Vector3(info.x, 0, info.z),
-          new Euler(0, info.yRotation, 0),
+          info.direction,
           node,
           info.type,
         ),
@@ -126,4 +128,9 @@ export class Metro {
 
     return node;
   }
+}
+
+function directionFromLegacyRotation(rotation) {
+  if (!rotation) return new Vector3(1, 0, 0);
+  return new Vector3(1, 0, 0).applyEuler(new Euler().fromArray(rotation));
 }

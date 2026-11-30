@@ -25,11 +25,12 @@ export class NoiseShellFeature extends SymmetricShellFeature {
     const endU = options.endU ?? 1;
 
     const geometry = super.createGeometry(curve, lodLevel, options);
+    if (!geometry) return null;
 
     const positionAttribute = geometry.getAttribute("position");
     const uvAttribute = geometry.getAttribute("uv");
 
-    const profileLength = variant.halfProfile.length * 2;
+    const profileLength = this.getProfile(lodLevel).length;
     const numberOfProfiles = positionAttribute.count / profileLength;
 
     for (let i = 1; i < numberOfProfiles - 1; i++) {

@@ -1,7 +1,7 @@
 import { Feature } from "./Feature";
 import { getMatricesAlongCurve, isPointInsideMesh } from "../tunnel-utils";
 import { Curve } from "three";
-import { Lamp } from "../Lamp";
+import { Lamp } from "../../Lamp";
 import { Group } from "three";
 import { Evaluator } from "three-bvh-csg";
 

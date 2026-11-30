@@ -1,5 +1,5 @@
 import { BufferGeometry, Group, Light, LOD, Material, Mesh } from "three";
-import { LightPool } from "../LightPool";
+import { LightPool } from "./LightPool";
 
 /**
  * For now, LoD of lamp is managed automatically

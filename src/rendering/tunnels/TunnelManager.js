@@ -1,6 +1,6 @@
 import { CurvePath, Group, Vector3 } from "three";
 import { JunctionFactory } from "./JunctionFactory";
-import { LodAssembler } from "./LodAssembler";
+import { LodAssembler } from "../LodAssembler";
 import { OffsetCurve } from "../OffsetCurve";
 import { TunnelFeatureAssembler } from "./TunnelFeatureAssembler";
 import { createCurveSegments, createCurve, createTunnelCurves } from "./tunnel-utils";

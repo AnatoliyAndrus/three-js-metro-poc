@@ -1,7 +1,5 @@
-import { Curve, DoubleSide, MeshBasicMaterial, Mesh } from "three";
-import { getFullProfile, createGeometryAlongCurve } from "../../tunnel-utils";
+import { Curve, Vector2 } from "three";
 import { Feature } from "../Feature";
-import { Brush, Evaluator, HOLLOW_SUBTRACTION } from "three-bvh-csg";
 
 /**
  * Interface for different shell features
@@ -11,6 +9,15 @@ export class ShellFeature extends Feature {
 
   constructor({ variants }) {
     super({ variants });
+  }
+
+  /**
+   * Gets the shell cross-section profile for the requested LoD level.
+   * @param {string} lodLevel
+   * @returns {Vector2[]|null} Full profile, or null when this LoD is unavailable.
+   */
+  getProfile(lodLevel) {
+    throw new Error(`Method getProfile must be implemented in shell ${this.name}`);
   }
 
   /**

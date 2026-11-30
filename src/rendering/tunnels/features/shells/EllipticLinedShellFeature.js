@@ -1,4 +1,4 @@
-import { EllipseCurve, Vector2, Vector3, DoubleSide, Curve, Mesh, ExtrudeGeometry, Shape, MeshBasicMaterial, Group } from "three/src/Three.Core.js";
+import { EllipseCurve, Vector2, Vector3, DoubleSide, Mesh, ExtrudeGeometry, Shape, MeshBasicMaterial, Group } from "three/src/Three.Core.js";
 import { SymmetricShellFeature } from "./SymmetricShellFeature";
 import { createGeometryAlongCurve, getMatricesAlongCurve } from "../../tunnel-utils";
 import { Brush, Evaluator, HOLLOW_SUBTRACTION, SUBTRACTION } from "three-bvh-csg";
@@ -35,13 +35,21 @@ export class EllipticLinedShellFeature extends SymmetricShellFeature {
     return new Brush(cutterGeometry, new MeshBasicMaterial({ side: DoubleSide }));
   }
 
+  getProfile(lodLevel) {
+    const variant = this.getVariant(lodLevel);
+    if (!variant) return null;
+
+    const pointCount = Math.max(2, Math.ceil(variant.shell.crossResolution * this.profileEllipse.getLength()));
+    return this.profileEllipse.getSpacedPoints(pointCount - 1).map((point) => new Vector2(point.x, point.y));
+  }
+
   #createEllipseGeometry(curve, lodLevel, options = {}) {
     const variant = this.getVariant(lodLevel);
     if (!variant) return null;
     const scale = options.scale ?? 1;
 
     return createGeometryAlongCurve(
-      this.profileEllipse.getSpacedPoints(Math.ceil(variant.shell.crossResolution * this.profileEllipse.getLength())).map((point) => new Vector2(point.x * scale, point.y * scale)),
+      this.getProfile(lodLevel).map((point) => point.clone().multiplyScalar(scale)),
       variant.shell.resolution,
       curve,
       options.tube,
@@ -111,15 +119,15 @@ export class EllipticLinedShellFeature extends SymmetricShellFeature {
 
       const pointsNumber = variant.lining.segmentNumber + variant.lining.subSegmentsPerSegment * (variant.lining.segmentNumber - 1);
       const uArr = [];
+      const shellProfile = this.getProfile(lodLevel);
       for (let i = 0; i < pointsNumber; i++) {
         uArr.push(i / (pointsNumber - 1));
       }
 
       const createLiningSegment = (width, depth, u) => {
-        const tangent = this.profileEllipse.getTangentAt(u).normalize();
+        const { point, tangent } = getProfilePointAndTangent(shellProfile, u);
         const normal = new Vector2(-tangent.y, tangent.x).normalize();
 
-        const point = this.profileEllipse.getPointAt(u);
         const profile = [
           point.clone().addScaledVector(tangent, width / 2),
           point
@@ -150,16 +158,15 @@ export class EllipticLinedShellFeature extends SymmetricShellFeature {
       }
 
       //cross-lining
-      const crossUNumber = Math.ceil(variant.shell.crossResolution * this.profileEllipse.getLength());
       const crossUArray = [];
-      for (let i = 0; i < crossUNumber; i++) {
-        crossUArray.push(i / (crossUNumber - 1));
+      for (let i = 0; i < shellProfile.length; i++) {
+        crossUArray.push(i / (shellProfile.length - 1));
       }
-      const crossProfile = crossUArray.map((u) => this.profileEllipse.getPointAt(u));
+      const crossProfile = shellProfile.map((point) => point.clone());
       for (let i = crossUArray.length - 1; i >= 0; i--) {
-        const tangent = this.profileEllipse.getTangentAt(crossUArray[i]);
+        const { tangent } = getProfilePointAndTangent(shellProfile, crossUArray[i]);
         const normal = new Vector2(-tangent.y, tangent.x);
-        crossProfile.push(this.profileEllipse.getPointAt(crossUArray[i]).clone().addScaledVector(normal, variant.lining.crossSegmentDepth));
+        crossProfile.push(shellProfile[i].clone().addScaledVector(normal, variant.lining.crossSegmentDepth));
       }
       const crossGeometry = new ExtrudeGeometry(new Shape(crossProfile), { depth: variant.lining.crossSegmentWidth, bevelEnabled: false });
 
@@ -177,4 +184,16 @@ export class EllipticLinedShellFeature extends SymmetricShellFeature {
     }
     return shellWithLining;
   }
+}
+
+function getProfilePointAndTangent(profile, u) {
+  const profilePosition = Math.max(0, Math.min(1, u)) * (profile.length - 1);
+  const startIndex = Math.floor(profilePosition);
+  const endIndex = Math.min(startIndex + 1, profile.length - 1);
+  const point = profile[startIndex].clone().lerp(profile[endIndex], profilePosition - startIndex);
+  const tangentStart = profile[Math.max(0, startIndex - 1)];
+  const tangentEnd = profile[Math.min(profile.length - 1, endIndex + 1)];
+  const tangent = tangentEnd.clone().sub(tangentStart).normalize();
+
+  return { point, tangent };
 }

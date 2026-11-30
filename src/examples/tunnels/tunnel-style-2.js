@@ -45,8 +45,8 @@ export function createTunnelStyle() {
   const xRadius = 2;
   const yRadius = 2;
 
-  const detailedResolution = 2.5;
-  const mediumResolution = 1;
+  const detailedResolution = 1;
+  const mediumResolution = 0.5;
 
   const ellipseEquation = (y) => (Math.abs(y) < yRadius ? Math.sqrt(1 - y ** 2 / yRadius ** 2) * xRadius : 0);
   const floorProfileX = ellipseEquation(floorOffset);
@@ -58,7 +58,7 @@ export function createTunnelStyle() {
     variants: {
       detailed: {
         shell: {
-          crossResolution: 2.5,
+          crossResolution: 2,
           resolution: detailedResolution,
           material: new MeshStandardMaterial({
             color: new Color().setRGB(0.3, 0.3, 0.5),
@@ -81,12 +81,12 @@ export function createTunnelStyle() {
           subSegmentDepth: 0.1,
           crossSegmentWidth: 0.1,
           crossSegmentDepth: 0.2,
-          crossSegmentResolution: 1,
+          crossSegmentResolution: 0.5,
         },
       },
       medium: {
         shell: {
-          crossResolution: 1,
+          crossResolution: 0.5,
           resolution: mediumResolution,
           material: new MeshStandardMaterial({
             color: new Color().setRGB(0.3, 0.3, 0.5),
@@ -143,7 +143,7 @@ export function createTunnelStyle() {
     profilePoint: new Vector2(0, 0.025 + floorOffset),
     variants: {
       detailed: {
-        resolution: 5,
+        resolution: 4,
         geometry: createSleeperGeometry(),
         material: new MeshStandardMaterial({
           color: 0x909396,
@@ -201,7 +201,7 @@ export function createTunnelStyle() {
       detailed: {
         resolution: detailedResolution,
         material: pipeMaterial,
-        fastener: { geometry: fastenerGeometry, material: fastenerMaterial, resolution: 0.5 },
+        fastener: { geometry: fastenerGeometry, material: fastenerMaterial, resolution: 0.2 },
       },
       medium: {
         resolution: mediumResolution,
