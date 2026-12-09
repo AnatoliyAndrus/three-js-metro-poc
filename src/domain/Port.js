@@ -2,6 +2,7 @@
 import { Vector3 } from "three";
 import { MetroNode } from "./MetroNode";
 import * as UUID from "uuid";
+import { Tunnel } from "./Tunnel";
 /**
  * Port of node, to which the tunnels would be connected
  * Stores relation with its node
@@ -29,14 +30,7 @@ export class Port {
    * @param {Port[]} connectedPorts
    * @param {String|null} id
    */
-  constructor(
-    localPosition = new Vector3(),
-    localDirection = new Vector3(1, 0, 0),
-    node = null,
-    type = "to",
-    connectedPorts = [],
-    id,
-  ) {
+  constructor(localPosition = new Vector3(), localDirection = new Vector3(1, 0, 0), node = null, type = "to", connectedPorts = [], id) {
     this.id = id ?? UUID.v4();
     this.localPosition = localPosition;
     this.localDirection = localDirection.clone().normalize();
@@ -84,8 +78,7 @@ export class Port {
     if (port && !(port instanceof Port)) throw Error("Must be port");
 
     if (this === port) throw new Error("Cannot connect port with itself");
-    if (port && this.node !== port.node)
-      throw new Error("Port can't be connected to port from another node");
+    if (port && this.node !== port.node) throw new Error("Port can't be connected to port from another node");
 
     this.connectedPorts.push(port);
     port.connectedPorts.push(this);
@@ -111,10 +104,7 @@ export class Port {
    * @returns {Vector3} global position of the port, taking into account position and rotation of its node
    */
   getGlobalPosition() {
-    return this.localPosition
-      .clone()
-      .applyEuler(this.node.rotation)
-      .add(this.node.position);
+    return this.localPosition.clone().applyEuler(this.node.rotation).add(this.node.position);
   }
 
   /**

@@ -36,34 +36,19 @@ export class Metro {
     for (const portData of data.ports) {
       const portNode = nodes.find((node) => node.id == portData.nodeId);
 
-      ports.push(
-        new Port(
-          new Vector3().fromArray(portData.localPosition),
-          portData.localDirection
-            ? new Vector3().fromArray(portData.localDirection)
-            : directionFromLegacyRotation(portData.localRotation),
-          portNode,
-          portData.type,
-          [],
-          portData.id,
-        ),
-      );
+      ports.push(new Port(new Vector3().fromArray(portData.localPosition), new Vector3().fromArray(portData.localDirection), portNode, portData.type, [], portData.id));
     }
     for (const port of ports) {
       const portData = data.ports.find((portData) => portData.id === port.id);
       if (portData.connectedPorts) {
-        portData.connectedPorts
-          .map((connectedPortId) => ports.find((p) => p.id === connectedPortId))
-          .forEach((p) => port.connectWith(p));
+        portData.connectedPorts.map((connectedPortId) => ports.find((p) => p.id === connectedPortId)).forEach((p) => port.connectWith(p));
       }
     }
 
     const tunnels = data.tunnels.map((tunnel) => {
       const from = ports.find((port) => port.id == tunnel.fromId);
       const to = ports.find((port) => port.id == tunnel.toId);
-      const points = tunnel.points.map((point) =>
-        new Vector3().fromArray(point),
-      );
+      const points = tunnel.points.map((point) => new Vector3().fromArray(point));
       return new Tunnel(from, to, points, tunnel.id, tunnel.style ?? "");
     });
 
@@ -87,41 +72,19 @@ export class Metro {
     const toInfo = portsInfo.filter((port) => port.type === "to");
     const fromInfo = portsInfo.filter((port) => port.type === "from");
 
-    if (
-      !(
-        (toInfo.length === 1 && fromInfo.length === 2) ||
-        (toInfo.length === 2 && fromInfo.length === 1)
-      )
-    ) {
-      throw new Error(
-        "There must be exactly 1 port of one type and 2 of another",
-      );
+    if (!((toInfo.length === 1 && fromInfo.length === 2) || (toInfo.length === 2 && fromInfo.length === 1))) {
+      throw new Error("There must be exactly 1 port of one type and 2 of another");
     }
 
-    const node = new MetroNode(
-      nodePosition,
-      new Euler(0, nodeRotationY, 0),
-      "junction",
-    );
+    const node = new MetroNode(nodePosition, new Euler(0, nodeRotationY, 0), "junction");
 
     this.nodes.push(node);
 
-    const ports = portsInfo.map(
-      (info) =>
-        new Port(
-          new Vector3(info.x, 0, info.z),
-          info.direction,
-          node,
-          info.type,
-        ),
-    );
+    const ports = portsInfo.map((info) => new Port(new Vector3(info.x, 0, info.z), info.direction, node, info.type));
 
     this.ports.push(...ports);
 
-    const singlePort = ports.find(
-      (port) =>
-        ports.filter((candidate) => candidate.type === port.type).length === 1,
-    );
+    const singlePort = ports.find((port) => ports.filter((candidate) => candidate.type === port.type).length === 1);
     const otherPorts = ports.filter((port) => port !== singlePort);
 
     otherPorts.forEach((port) => singlePort.connectWith(port));

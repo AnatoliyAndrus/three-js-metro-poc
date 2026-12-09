@@ -24,8 +24,7 @@ export class Tunnel {
    * @param {string} style
    */
   constructor(from, to, points = [], id, style = "") {
-    if (from.type != "from")
-      throw new Error("'From' port must have type 'from'");
+    if (from.type != "from") throw new Error("'From' port must have type 'from'");
     if (to.type != "to") throw new Error("'To' port must have type 'to'");
     this.id = id ?? UUID.v4();
     this.from = from;

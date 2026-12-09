@@ -4,7 +4,8 @@ import { PointerLockControls } from "three/addons/controls/PointerLockControls.j
 import { Metro } from "./src/domain/Metro";
 import { MetroRenderer } from "./src/rendering/MetroRenderer";
 import { TunnelManager } from "./src/rendering/tunnels/TunnelManager";
-import { createTestTunnelStyleRegistry } from "./src/examples/tunnels/test-style-registry";
+import { tunnelStyleRegistry, stationStyleRegistry, stationLayoutRegistry } from "./src/examples/helsinki/registries";
+import { helsinkiMetro } from "./src/examples/helsinki/metro-rautatientori";
 
 const container = document.querySelector(".sceneContainer");
 
@@ -17,7 +18,7 @@ const height = container.clientHeight;
 renderer.setSize(width, height);
 container.append(canvas);
 const camera = new PerspectiveCamera(60, width / height, 0.1, 10_000);
-camera.position.set(95, 3, 10);
+camera.position.set(0, 3, 10);
 const controls = new PointerLockControls(camera, renderer.domElement);
 const clock = new Clock();
 const move = { forward: false, backward: false, left: false, right: false, up: false, down: false };
@@ -66,10 +67,8 @@ renderer.setAnimationLoop(() => {
 });
 
 // importing metro from json file
-import * as metroJSON from "./src/examples/metro-1.json";
-const metro = Metro.fromJSON(metroJSON);
+// import * as metroJSON from "./src/examples/metro-1.json";
+// const metro = Metro.fromJSON(metroJSON);
 
-// const metro = createMetro();
-
-const tunnelRender = new MetroRenderer(scene, new TunnelManager(createTestTunnelStyleRegistry()));
-tunnelRender.render(metro);
+const tunnelRender = new MetroRenderer(scene, tunnelStyleRegistry, stationStyleRegistry, stationLayoutRegistry);
+tunnelRender.render(helsinkiMetro);

@@ -18,17 +18,21 @@ export class MetroNode {
   type;
   /**@type {Port[]} */
   ports = [];
+  /** Style registry key for station nodes; null selects the registry default. */
+  style;
 
   constructor(
     position = new Vector3(),
     rotation = new Euler(0, 0, 0),
     type = "station",
     id,
+    style = null,
   ) {
     this.id = id ?? UUID.v4();
     this.position = position;
     this.rotation = rotation;
     this.type = type;
+    this.style = type === "station" ? (style || null) : null;
   }
 
   /**
@@ -59,6 +63,7 @@ export class MetroNode {
       position: this.position.toArray(),
       rotation: this.rotation.toArray(),
       type: this.type,
+      ...(this.type === "station" ? { style: this.style } : {}),
     };
   }
 
@@ -68,6 +73,7 @@ export class MetroNode {
       new Euler().fromArray(data.rotation),
       data.type,
       data.id,
+      data.style ?? null,
     );
   }
 }

@@ -1,17 +1,21 @@
 import { CurvePath, Group, Vector3 } from "three";
-import { JunctionFactory } from "./JunctionFactory";
-import { LodAssembler } from "../LodAssembler";
+import { buildLod } from "../build-lod";
 import { OffsetCurve } from "../OffsetCurve";
-import { TunnelFeatureAssembler } from "./TunnelFeatureAssembler";
+import { buildTunnelSegment, buildJunctionSegment } from "./build-segment";
 import { createCurveSegments, createCurve, createTunnelCurves } from "./tunnel-utils";
 import { Metro } from "../../domain/Metro";
+import { TunnelStyleRegistry } from "./TunnelStyleRegistry";
 
 /** Coordinates path planning, feature composition, and LOD assembly. */
 export class TunnelManager {
+  /** @type {TunnelStyleRegistry} */
+  styleRegistry;
+  /**
+   *
+   * @param {TunnelStyleRegistry} styleRegistry
+   */
   constructor(styleRegistry) {
     this.styleRegistry = styleRegistry;
-    this.styleRuntimes = new Map();
-    this.junctionFactory = new JunctionFactory();
   }
 
   /**
@@ -22,13 +26,13 @@ export class TunnelManager {
     const tunnels = new Group();
 
     for (const tunnel of metro.tunnels) {
-      const runtime = this.#getStyleRuntime(tunnel.style);
+      const style = this.styleRegistry.get(tunnel.style);
       const curves = createTunnelCurves(tunnel, 0.3);
       const path = new CurvePath();
       curves.forEach((curve) => path.add(curve));
 
       const segments = new Group();
-      for (const segment of createCurveSegments(path, runtime.style.segmentLength)) {
+      for (const segment of createCurveSegments(path, style.segmentLength)) {
         const centerU = (segment.startU + segment.endU) / 2;
         const center = path.getPointAt(centerU);
         const localCurve = new OffsetCurve(path, center.clone().negate());
@@ -36,7 +40,7 @@ export class TunnelManager {
           ...segment,
         };
 
-        const lod = runtime.lodAssembler.create((level) => runtime.featureAssembler.buildSegment(localCurve, level, options));
+        const lod = buildLod(style.lodLevels, (level) => buildTunnelSegment(localCurve, level, style, options));
         lod.position.copy(center);
         segments.add(lod);
       }
@@ -48,56 +52,21 @@ export class TunnelManager {
       if (metroNode.type !== "junction") continue;
 
       const [config1, config2] = this.#createJunctionConfigs(metroNode);
-      const runtime1 = this.#getJunctionBranchRuntime(config1, metro.tunnels);
-      const runtime2 = this.#getJunctionBranchRuntime(config2, metro.tunnels);
-      assertCompatibleLodLevels(runtime1.style, runtime2.style);
+      const [style1, style2] = [config1, config2].map((config) => {
+        const styleTunnel =
+          metro.tunnels.find((candidate) => candidate.from === config.stylePort || candidate.to === config.stylePort) ??
+          metro.tunnels.find((candidate) => candidate.from === config.sharedPort || candidate.to === config.sharedPort);
+        return this.styleRegistry.get(styleTunnel.style);
+      });
 
-      const junctionLod = runtime1.lodAssembler.create((level) =>
-        this.junctionFactory.create(config1, config2, level, runtime1.featureAssembler, runtime2.featureAssembler),
-      );
+      assertCompatibleLodLevels(style1, style2);
+
+      const junctionLod = buildLod(style1.lodLevels, (level) => buildJunction(config1, config2, level, style1, style2, {}));
       junctionLod.position.copy(config1.curve.offset.clone().negate());
       tunnels.add(junctionLod);
     }
 
     return tunnels;
-  }
-
-  /**
-   * Resolves a requested tunnel style and lazily creates its reusable assemblers.
-   * Runtimes are keyed by the resolved style object so fallback names share the same cache entry.
-   * @param {string} styleName
-   * @returns {{style: import("./TunnelStyle").TunnelStyle, featureAssembler: TunnelFeatureAssembler, lodAssembler: LodAssembler}}
-   */
-  #getStyleRuntime(styleName) {
-    const style = this.styleRegistry.get(styleName);
-    if (!style) throw new Error(`No tunnel style is registered for '${styleName}' and no default is available`);
-
-    let runtime = this.styleRuntimes.get(style);
-    if (!runtime) {
-      runtime = {
-        style,
-        featureAssembler: new TunnelFeatureAssembler(style),
-        lodAssembler: new LodAssembler(style.lodLevels),
-      };
-      this.styleRuntimes.set(style, runtime);
-    }
-
-    return runtime;
-  }
-
-  /**
-   * Finds the external tunnel that determines a junction branch's style.
-   * The branch-specific port takes priority; its shared port is used when no tunnel is attached there.
-   * @param {{stylePort: import("../../domain/Port").Port, sharedPort: import("../../domain/Port").Port}} config
-   * @param {import("../../domain/Tunnel").Tunnel[]} tunnels
-   * @returns {{style: import("./TunnelStyle").TunnelStyle, featureAssembler: TunnelFeatureAssembler, lodAssembler: LodAssembler}}
-   */
-  #getJunctionBranchRuntime(config, tunnels) {
-    const tunnel =
-      tunnels.find((candidate) => candidate.from === config.stylePort || candidate.to === config.stylePort) ??
-      tunnels.find((candidate) => candidate.from === config.sharedPort || candidate.to === config.sharedPort);
-
-    return this.#getStyleRuntime(tunnel?.style ?? "");
   }
 
   #createJunctionConfigs(metroNode) {
@@ -160,7 +129,7 @@ export class TunnelManager {
 }
 
 /**
- * Ensures one LOD assembler can build both styled halves of a junction.
+ * Ensures one buildLod can build both styled halves of a junction.
  * @param {import("./TunnelStyle").TunnelStyle} style1
  * @param {import("./TunnelStyle").TunnelStyle} style2
  */
@@ -196,4 +165,30 @@ function getTriangleCenter(a, b, c) {
     .add(b)
     .add(c)
     .multiplyScalar(1 / 3);
+}
+
+/**
+ *
+ * @param {*} config1
+ * @param {*} config2
+ * @param {string} lodLevel
+ * @param {TunnelStyle} style1
+ * @param {TunnelStyle} style2
+ * @param {*} options
+ * @returns
+ */
+function buildJunction(config1, config2, lodLevel, style1, style2 = style1, options = {}) {
+  const group = new Group();
+
+  const shell1 = style1.segmentFeatures.find((feature) => feature.name === "shell");
+  const shell2 = style2.segmentFeatures.find((feature) => feature.name === "shell");
+  if (!shell1 && !shell2) throw new Error("Style has to have shell feature to build junction");
+  const cutter1 = shell1.createCutter(config1.curve, lodLevel);
+  const cutter2 = shell2.createCutter(config2.curve, lodLevel);
+
+  const segment1 = buildJunctionSegment(config1.curve, lodLevel, style1, { cutter: cutter2, isLeft: config1.isLeft, ...options });
+  const segment2 = buildJunctionSegment(config2.curve, lodLevel, style2, { cutter: cutter1, isLeft: config2.isLeft, verticalOffset: 0.0005, ...options });
+
+  group.add(segment1, segment2);
+  return group;
 }
