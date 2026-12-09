@@ -1,9 +1,4 @@
-import {
-  BufferGeometry,
-  Float32BufferAttribute,
-  Group,
-  Mesh,
-} from "three";
+import { BufferGeometry, Float32BufferAttribute, Group, Mesh } from "three";
 import { StationElement } from "../StationElement";
 
 /**
@@ -22,20 +17,11 @@ export class StationPlatform extends StationElement {
    * @param {string} lodLevel
    * @returns {Group|null}
    */
-  build(parameters, lodLevel) {
+  build(parameters, lodLevel, context) {
     const variant = this.getVariant(lodLevel);
     if (!variant) return null;
 
-    const {
-      center,
-      length,
-      width,
-      rotationY = 0,
-      topHeight,
-      bottomHeight,
-      lineWidth,
-      behindLineWidth,
-    } = parameters;
+    const { center, length, width, rotationY = 0, topHeight, bottomHeight, lineWidth, behindLineWidth } = parameters;
 
     const group = new Group();
     group.position.set(center.x, 0, center.y);
@@ -117,7 +103,12 @@ function createTopRegion(minX, maxX, halfLength, height, material) {
       [maxX, height, halfLength],
       [minX, height, halfLength],
     ],
-    [[minX, -halfLength], [maxX, -halfLength], [maxX, halfLength], [minX, halfLength]],
+    [
+      [minX, -halfLength],
+      [maxX, -halfLength],
+      [maxX, halfLength],
+      [minX, halfLength],
+    ],
     [0, 1, 0],
     material,
     // Reverse the winding so the top face normal points upward.
@@ -131,7 +122,12 @@ function createSide(points, normal, material, reverseWinding = false) {
   const sideHeight = c[1] - b[1];
   return createQuad(
     points,
-    [[0, 0], [horizontalLength, 0], [horizontalLength, sideHeight], [0, sideHeight]],
+    [
+      [0, 0],
+      [horizontalLength, 0],
+      [horizontalLength, sideHeight],
+      [0, sideHeight],
+    ],
     normal,
     material,
     reverseWinding ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3],
@@ -143,13 +139,9 @@ function createQuad(points, uvs, normal, material, indices) {
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new Float32BufferAttribute(points.flat(), 3));
   geometry.setAttribute("uv", new Float32BufferAttribute(uvs.flat(), 2));
-  geometry.setAttribute(
-    "normal",
-    new Float32BufferAttribute([...normal, ...normal, ...normal, ...normal], 3),
-  );
+  geometry.setAttribute("normal", new Float32BufferAttribute([...normal, ...normal, ...normal, ...normal], 3));
   geometry.setIndex(indices);
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
   return new Mesh(geometry, material);
 }
-

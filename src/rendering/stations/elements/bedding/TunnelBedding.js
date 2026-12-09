@@ -16,7 +16,7 @@ export class TunnelBedding extends StationElement {
    * @param {string} lodLevel
    * @returns {Mesh|null}
    */
-  build({ points, height }, lodLevel) {
+  build({ points, height }, lodLevel, context) {
     const variant = this.getVariant(lodLevel);
     if (!variant) return null;
 
