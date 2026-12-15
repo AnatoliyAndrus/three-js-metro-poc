@@ -35,8 +35,17 @@ const rautatientoriLayout = new StationLayout([
         rows: 2,
         columns: 6,
       },
+      rotationY: 0,
     },
   },
+  // {
+  //   elementKey: "bench",
+  //   parameters: {
+  //     position: new Vector2(0, 0),
+  //     bottomHeight: 0,
+  //     width: 3,
+  //   },
+  // },
 ]);
 
 export const layouts = new Map([["rautatientori", rautatientoriLayout]]);

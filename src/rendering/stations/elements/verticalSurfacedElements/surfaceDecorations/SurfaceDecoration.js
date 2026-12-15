@@ -5,8 +5,8 @@ import { StationElement } from "../../StationElement";
  * Base contract for surface decorations, such as info table or bench.
  * They can be either used a standalone element, using build method, or connected to vertical surface, using method buildOnSurface.
  * For some elements, buildOnSurface can just duplicate build method.
- * Be sure, that parameters hold start and end points, as well as bottomHeight and optionally topHeight.
- * StationAssembler is responsible for calculating those parameters, if element is used as decoration.
+ *
+ * TO-DO decide whether it is more convenient to build surface decorations with start-end points, or with position and rotation
  */
 export class SurfaceDecoration extends StationElement {
   isSurfaceDecoration = true;

@@ -43,8 +43,9 @@ export class RoundedColumn extends VerticalSurfacedElement {
       }
     }
 
-    if (parameters.position) column.position.set(parameters.position.x, column.position.y, parameters.position.y);
-    console.log(column.position);
+    column.position.set(definition.position.x, column.position.y, definition.position.y);
+    column.rotateY(definition.rotationY);
+
     return column;
   }
 

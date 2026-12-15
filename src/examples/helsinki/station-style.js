@@ -1,8 +1,9 @@
 import { StationStyle } from "../../rendering/stations/StationStyle";
-import { MeshStandardMaterial, RepeatWrapping, TextureLoader } from "three";
+import { Color, MeshStandardMaterial, RepeatWrapping, TextureLoader } from "three";
 import { TunnelBedding } from "../../rendering/stations/elements/bedding/TunnelBedding";
 import { StationPlatform } from "../../rendering/stations/elements/platform/StationPlatform";
 import { RoundedColumn } from "../../rendering/stations/elements/verticalSurfacedElements/RoundedColumn";
+import { Bench } from "../../rendering/stations/elements/verticalSurfacedElements/surfaceDecorations/Bench";
 
 const textureLoader = new TextureLoader();
 
@@ -21,6 +22,7 @@ const darkLineTexture = loadRepeatingTexture("../resources/textures/platform/til
 const concreteTexture = loadRepeatingTexture("../resources/textures/platform/polished-concrete.jpg");
 const paleBrickTexture = loadRepeatingTexture("../resources/textures/station/tile-pale-brick.jpg");
 const verticalCornerDecoration = loadRepeatingTexture("../resources/textures/station/vertical-corner-decoration.jpg");
+const benchSeatBrown = loadRepeatingTexture("../resources/textures/station/vertical-corner-decoration.jpg", 3, 3);
 
 /**
  * Helsinki example bedding element. Materials live here with the example
@@ -73,11 +75,21 @@ const roundedColumn = new RoundedColumn({
   },
 });
 
+const bench = new Bench({
+  variants: {
+    detailed: {
+      seatMaterial: new MeshStandardMaterial({ map: benchSeatBrown }),
+      baseMaterial: new MeshStandardMaterial({ color: new Color().setRGB(0.1, 0.1, 0.15), roughness: 0.4 }),
+    },
+  },
+});
+
 /** Shared Helsinki station appearance used by the hand-authored examples. */
 export const helsinkiStationStyle = new StationStyle({
   elements: {
     bedding: ballastTunnelBedding,
     platform: helsinkiStationPlatform,
     roundedColumn: roundedColumn,
+    bench: bench,
   },
 });
