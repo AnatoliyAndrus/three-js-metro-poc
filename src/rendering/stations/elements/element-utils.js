@@ -25,8 +25,9 @@ export function createVerticalSurface(definition, material) {
 }
 
 export function rotateAndShiftVector(vector, angle, position) {
-  const x = vector.x * Math.cos(angle) - vector.y * Math.sin(angle) + position.x;
-  const y = vector.x * Math.sin(angle) + vector.y * Math.cos(angle) + position.y;
+  // Match Object3D.rotateY when mapping local X/Z coordinates to X/Z.
+  const x = vector.x * Math.cos(angle) + vector.y * Math.sin(angle) + position.x;
+  const y = -vector.x * Math.sin(angle) + vector.y * Math.cos(angle) + position.y;
 
   vector.set(x, y);
   return vector;

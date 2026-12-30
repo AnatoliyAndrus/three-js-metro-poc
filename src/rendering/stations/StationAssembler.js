@@ -103,15 +103,93 @@ export class StationAssembler {
       }
       const buildOneElement = (parameters) => {
         const object = new Group();
+
+        //vertical surfaced elements
         if (element.isVerticalSurfaced && Array.isArray(parameters.decorations)) {
           const decorations = new Group();
           const verticalSurfaces = element.getVerticalSurfaces(parameters);
           for (let decorationEntry of parameters.decorations) {
             const decorationElement = stationStyle.getElement(decorationEntry.elementKey);
-            if (!decorationElement) throw new Error(`Style doesn't have decoration ${decoration.elementKey}`);
-            if (!decorationElement.isSurfaceDecoration) throw new Error(`${decoration.constructor.name} is not a surface decoration`);
-            const decoration = decorationElement.buildOnSurface({ ...decorationEntry.parameters, verticalSurfaces }, lodLevel, context);
-            if (decoration) decorations.add(decoration);
+            if (!decorationElement) throw new Error(`Style doesn't have decoration ${decorationEntry.elementKey}`);
+            if (!decorationElement.isSurfaceDecoration) throw new Error(`${decorationEntry.elementKey} is not a surface decoration`);
+
+            //vertical surface decorations may have different parameters that describe their position and dimentions, for now they are described here
+            //if no parameters provided, decoration spans the whole surface
+            // there are 8 parameters and 2 ways of defining decoration
+            //r stands for 'relative'
+            // these two ways can be used simultaneously, but beware of unexpected results
+            //way 1
+            //'rStartWidth', 'rEndWidth', 'rBottomHeight', 'rTopHeight' - all numbers from 0 to 1, coordinates in terms of surface dimensions
+            //way 2
+            //'rHorizontalPosition' - number from 0 to 1, horisontal center of decoration. Will be ignored if two of following three are defined: 'rStartWidth', 'rEndWidth', 'width'
+            //'rVerticalPosition' - number from 0 to 1, vertical center of decoration. Will be ignored if two of following three are defined: 'rBottomHeight', 'rTopHeight', 'height'
+            //'width' - number in scene units. Ignored if both 'startWidth' and 'endWidth' are defined
+            //'height' - number in scene units. Ignored if both 'bottomHeight' and 'topHeight' are defined
+            // all dimensions will be clipped to the dimensions of surface
+            const surfaceNumbers = decorationEntry.parameters.surfaceNumbers ?? [0];
+
+            for (let surfaceNumber of surfaceNumbers) {
+              if (surfaceNumber >= verticalSurfaces.length) continue;
+              const surface = verticalSurfaces[surfaceNumber];
+
+              // Decorations extend along local +X, which must point to the right of the wall.
+              const rotationY = Math.atan2(surface.end.x - surface.start.x, surface.end.y - surface.start.y);
+
+              //surface width and height set in scene units
+              const surfaceWidth = surface.start.distanceTo(surface.end);
+              const surfaceHeight = surface.topHeight - surface.bottomHeight;
+
+              //width, any 2 of 4 parameters are enough
+              let rStartWidth = decorationEntry.parameters.rStartWidth ?? -1;
+              let rEndWidth = decorationEntry.parameters.rEndWidth ?? -1;
+              if (rStartWidth >= 0 && rEndWidth >= 0) {
+              } else if (rStartWidth >= 0 && decorationEntry.parameters.width != null) rEndWidth = rStartWidth + decorationEntry.parameters.width / surfaceWidth;
+              else if (rEndWidth >= 0 && decorationEntry.parameters.width != null) rStartWidth = rEndWidth - decorationEntry.parameters.width / surfaceWidth;
+              else if (rStartWidth >= 0 && decorationEntry.parameters.rHorizontalPosition != null) rEndWidth = 2 * decorationEntry.parameters.rHorizontalPosition - rStartWidth;
+              else if (rEndWidth >= 0 && decorationEntry.parameters.rHorizontalPosition != null) rStartWidth = 2 * decorationEntry.parameters.rHorizontalPosition - rEndWidth;
+              else if (decorationEntry.parameters.width != null && decorationEntry.parameters.rHorizontalPosition != null) {
+                rStartWidth = decorationEntry.parameters.rHorizontalPosition - decorationEntry.parameters.width / surfaceWidth / 2;
+                rEndWidth = decorationEntry.parameters.rHorizontalPosition + decorationEntry.parameters.width / surfaceWidth / 2;
+              }
+              if (rStartWidth < 0) rStartWidth = 0;
+              else if (rStartWidth > 1) rStartWidth = 1;
+              if (rEndWidth < 0) rEndWidth = 1;
+              else if (rEndWidth > 1) rEndWidth = 1;
+              if (rEndWidth < rStartWidth) rEndWidth = rStartWidth;
+
+              //height, any 2 of 4 parameters are enough
+              let rBottomHeight = decorationEntry.parameters.rBottomHeight ?? -1;
+              let rTopHeight = decorationEntry.parameters.rTopHeight ?? -1;
+
+              if (rBottomHeight >= 0 && rTopHeight >= 0) {
+              } else if (rBottomHeight >= 0 && decorationEntry.parameters.height != null) rTopHeight = rBottomHeight + decorationEntry.parameters.height / surfaceHeight;
+              else if (rTopHeight >= 0 && decorationEntry.parameters.height != null) rBottomHeight = rTopHeight - decorationEntry.parameters.height / surfaceHeight;
+              else if (rBottomHeight >= 0 && decorationEntry.parameters.rVerticalPosition != null) rTopHeight = 2 * decorationEntry.parameters.rVerticalPosition - rBottomHeight;
+              else if (rTopHeight >= 0 && decorationEntry.parameters.rVerticalPosition != null) rBottomHeight = 2 * decorationEntry.parameters.rVerticalPosition - rTopHeight;
+              else if (decorationEntry.parameters.height != null && decorationEntry.parameters.rVerticalPosition != null) {
+                rBottomHeight = decorationEntry.parameters.rVerticalPosition - decorationEntry.parameters.height / surfaceHeight / 2;
+                rTopHeight = decorationEntry.parameters.rVerticalPosition + decorationEntry.parameters.height / surfaceHeight / 2;
+              }
+              if (rBottomHeight < 0) rBottomHeight = 0;
+              else if (rBottomHeight > 1) rBottomHeight = 1;
+              if (rTopHeight < 0) rTopHeight = 1;
+              else if (rTopHeight > 1) rTopHeight = 1;
+              if (rTopHeight < rBottomHeight) rTopHeight = rBottomHeight;
+
+              //position, width, height
+              const surfaceVector = surface.end.clone().sub(surface.start);
+              const sPoint = surface.start.clone().addScaledVector(surfaceVector, rStartWidth);
+              const ePoint = surface.start.clone().addScaledVector(surfaceVector, rEndWidth);
+              const position = sPoint.clone().add(ePoint).divideScalar(2);
+
+              const width = surfaceWidth * (rEndWidth - rStartWidth);
+
+              const bottomHeight = surface.bottomHeight + rBottomHeight * surfaceHeight;
+              const topHeight = surface.topHeight + rTopHeight * surfaceHeight;
+
+              const decoration = decorationElement.buildOnSurface({ ...decorationEntry.parameters, position, width, rotationY, bottomHeight, topHeight }, lodLevel, context);
+              if (decoration) decorations.add(decoration);
+            }
           }
           object.add(decorations);
         }

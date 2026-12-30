@@ -35,6 +35,19 @@ const rautatientoriLayout = new StationLayout([
         rows: 2,
         columns: 6,
       },
+      decorations: [
+        {
+          elementKey: "bench",
+          parameters: {
+            position: new Vector2(0, 0),
+            rBottomHeight: 0,
+            height: 1,
+            rStartWidth: 0,
+            rEndWidth: 1,
+            surfaceNumbers: [1, 3],
+          },
+        },
+      ],
       rotationY: 0,
     },
   },
